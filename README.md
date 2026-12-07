@@ -26,6 +26,18 @@ https://cmpr.now.sh/
 
 > ![Screenshot: Resume](./screenshots/resume.png)
 
+## Desenvolvimento
+
+Requer Node.js 22 ou mais novo.
+
+```bash
+npm install
+npm run dev    # abre em http://localhost:8000
+npm run lint
+```
+
+O site é estático: tudo fica em `src/` e não há etapa de build.
+
 ## TODO
 
 - Veja a [issues](https://github.com/dotenorio/cmpr/issues) do projeto
