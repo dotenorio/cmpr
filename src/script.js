@@ -1,300 +1,192 @@
-let adjustValueInterval = null
-let clockInterval = null
-let titleInterval = null
+import { costAt, formatDuration, formatMoney, meetingRate, validateMeeting } from './cost.js'
 
+// The meeting in progress is kept in localStorage, so reloading the page or
+// reopening the app picks it up where it was.
+const STORAGE_KEY = 'cmpr:meeting'
+const LAST_KEY = 'cmpr:last'
+
+const $ = selector => document.querySelector(selector)
 const originalTitle = document.title
-const resumeObject = {}
+let ticker = null
 
-function initTheClock () {
-  const initClock = document.querySelector('#initClock')
-
-  const startTime = new Date()
-  initClock.innerHTML = startTime.toLocaleString()
-
-  return startTime
-}
-
-function getDuration (startTime) {
-  const dateNow = new Date()
-  const duration = document.querySelector('#duration')
-  const minutes = parseInt(Math.ceil(dateNow - startTime) / 1000 / 60)
-  const minutesPlural = minutes === 1 ? 'minuto' : 'minutos'
-  duration.innerHTML = `${minutes} ${minutesPlural}`
-
-  if (minutes >= 60) {
-    const hours = parseInt(minutes / 60)
-    const hourPlural = hours === 1 ? 'hora' : 'horas'
-
-    const normalizeMinutes = minutes - 60 * hours
-    const normalizeMinutesPlural = normalizeMinutes === 1 ? 'minuto' : 'minutos'
-
-    duration.innerHTML = `${hours} ${hourPlural} e ${normalizeMinutes} ${normalizeMinutesPlural}`
+function readJson (key) {
+  try {
+    return JSON.parse(localStorage.getItem(key))
+  } catch {
+    return null
   }
 }
 
-function adjustValue (average, startTime) {
-  const cost = document.querySelector('#cost')
-  const actualValue = parseFloat(cost.innerHTML)
-  const newValue = actualValue + average
-
-  cost.innerHTML = newValue.toFixed(2)
-
-  getDuration(startTime)
+function writeJson (key, value) {
+  try {
+    if (value === null) localStorage.removeItem(key)
+    else localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    // Private mode or storage full: the meeting still runs, it just is not kept.
+  }
 }
 
-function clock () {
-  const dateNow = new Date()
-  const actualClock = document.querySelector('#actualClock')
-
-  actualClock.innerHTML = dateNow.toLocaleString()
+function showAlert (message) {
+  const alert = $('#alert')
+  alert.textContent = message
+  alert.hidden = !message
 }
 
-function erase () {
-  const cost = document.querySelector('#cost')
-  cost.innerHTML = 0.0
-
-  document.title = originalTitle
-
-  clearInterval(adjustValueInterval)
-  clearInterval(clockInterval)
-  clearInterval(titleInterval)
+function selectedMode () {
+  return $('input[name="registrationOption"]:checked').value
 }
 
-function getSalaryPerMinute (salary) {
-  const hoursPerMonthElement = document.querySelector('input[name="hoursPerMonth"]')
+function showMode (mode) {
+  $('#registrationSalaries').hidden = mode !== 'salaries'
+  $('#registrationAverage').hidden = mode !== 'average'
+}
 
-  const alert = document.querySelector('#alert')
+function showScreen (inMeeting) {
+  $('#formStart').hidden = inMeeting
+  $('#boxMeeting').hidden = !inMeeting
+  $('#formStop').hidden = !inMeeting
+}
 
-  if (!hoursPerMonthElement.value) {
-    alert.innerHTML = `
-      Eu preciso da quantidade de horas que os envolvidos trabalham por mês para iniciar uma reunião :) <br>
-      <i>${hoursPerMonthElement.parentNode.title}</i>
-    `
-    alert.style.display = 'flex'
+function render (meeting) {
+  const elapsed = Date.now() - meeting.startedAt
+  const cost = formatMoney(costAt(meeting.rate, elapsed))
+  const duration = formatDuration(elapsed)
+
+  $('#cost').textContent = cost
+  $('#duration').textContent = duration
+  $('#actualClock').textContent = new Date().toLocaleString('pt-BR')
+  document.title = `${cost} / ${duration} :: ${originalTitle}`
+}
+
+function run (meeting) {
+  $('#rate').textContent = formatMoney(meeting.rate)
+  $('#initClock').textContent = new Date(meeting.startedAt).toLocaleString('pt-BR')
+  $('#resume').hidden = true
+  showScreen(true)
+
+  render(meeting)
+  clearInterval(ticker)
+  // The cost comes from the clock, not from counting ticks, so a throttled
+  // background tab still shows the right value when it wakes up.
+  ticker = setInterval(() => render(meeting), 1000)
+}
+
+function start () {
+  const mode = selectedMode()
+  const result = validateMeeting({
+    hoursPerMonth: $('input[name="hoursPerMonth"]').value,
+    mode,
+    salaries: [...document.querySelectorAll('input[name="salaries[]"]')].map(input => input.value),
+    average: $('input[name="salaryAverage"]').value,
+    participants: $('input[name="participants"]').value
+  })
+
+  if (result.error) {
+    showAlert(result.error)
     return
   }
+  showAlert('')
 
-  alert.innerHTML = ''
-  alert.style.display = 'none'
-
-  const hoursPerMonth = hoursPerMonthElement.value
-  const salaryPerMinute = salary / hoursPerMonth
-  return salaryPerMinute
-}
-
-function toggleForm () {
-  const blockOrNone = element => {
-    const display = window.getComputedStyle(element, null).display
-    return display === 'flex' ? 'none' : 'flex'
+  const meeting = {
+    startedAt: Date.now(),
+    mode,
+    salaries: result.salaries,
+    rate: meetingRate(result.salaries, Number($('input[name="hoursPerMonth"]').value))
   }
-
-  const elements = ['formStart', 'formStop', 'boxMeeting']
-
-  elements.forEach(element => {
-    const selector = document.querySelector(`#${element}`)
-    selector.style.display = blockOrNone(selector)
-  })
+  writeJson(STORAGE_KEY, meeting)
+  run(meeting)
 }
 
-function title () {
-  const currency = document.querySelector('#currency').innerText
-  const cost = document.querySelector('#cost').innerText
-  const duration = document.querySelector('#duration').innerText
+function showResume (report) {
+  const salaries = report.mode === 'average'
+    ? `${formatMoney(report.salaries[0])} (média)`
+    : report.salaries.map(formatMoney).join('\n')
 
-  document.title = `${currency} ${cost} / ${duration} :: ${originalTitle}`
+  $('#resumeParticipants > dd').textContent = report.salaries.length
+  $('#resumeSalaries > dd').textContent = salaries
+  $('#resumeRate > dd').textContent = formatMoney(report.rate)
+  $('#resumeCost > dd').textContent = formatMoney(report.cost)
+  $('#resumeInitClock > dd').textContent = new Date(report.startedAt).toLocaleString('pt-BR')
+  $('#resumeDuration > dd').textContent = formatDuration(report.endedAt - report.startedAt)
+  $('#resume').hidden = false
 }
 
-function initMeetIntervals (average, startTime) {
-  adjustValue(average, startTime)
-  clock()
-  toggleForm()
-  title()
+function stop () {
+  const meeting = readJson(STORAGE_KEY)
+  clearInterval(ticker)
+  ticker = null
+  document.title = originalTitle
+  showScreen(false)
+  writeJson(STORAGE_KEY, null)
+  if (!meeting) return
 
-  adjustValueInterval = setInterval(() => {
-    adjustValue(average, startTime)
-  }, 60000)
-
-  clockInterval = setInterval(() => {
-    clock()
-  }, 1000)
-
-  titleInterval = setInterval(() => {
-    title()
-  }, 60000)
+  const endedAt = Date.now()
+  const report = { ...meeting, endedAt, cost: costAt(meeting.rate, endedAt - meeting.startedAt) }
+  writeJson(LAST_KEY, report)
+  showResume(report)
 }
 
-function initMeetSalary (salaries) {
-  erase()
-
-  const average =
-    salaries.reduce((total, salary) => {
-      const salaryPerMinute = getSalaryPerMinute(salary)
-      return salaryPerMinute + total
-    }, 0) / salaries.length
-
-  if (!average) return
-
-  const startTime = initTheClock()
-
-  initMeetIntervals(average, startTime)
-}
-
-function initMeetAverage (salary) {
-  erase()
-  const average = getSalaryPerMinute(salary)
-  const startTime = initTheClock()
-  initMeetIntervals(average, startTime)
-}
-
-const registrationOptions = document.querySelectorAll('input[name="registrationOption"]')
-registrationOptions.forEach(option => {
-  option.addEventListener('change', e => {
-    const divsOptions = document.querySelectorAll('.registrationBox')
-    divsOptions.forEach(div => {
-      div.style.display = 'none'
-    })
-
-    let value = e.target.value
-    value = value.charAt(0).toUpperCase() + value.slice(1)
-    const div = document.querySelector(`#registration${value}`)
-    div.style.display = 'flex'
-
-    resumeObject.registrationOption = value
-  })
-})
-
-const addSalary = document.querySelector('#addSalary')
-addSalary.addEventListener('click', () => {
-  const salariesBox = document.querySelector('#salariesBox')
-
+function addSalaryField () {
   const label = document.createElement('label')
 
   const span = document.createElement('span')
-  span.innerHTML = 'R$ '
+  span.textContent = 'R$ '
 
   const input = document.createElement('input')
-  input.setAttribute('type', 'number')
-  input.setAttribute('name', 'salaries[]')
-  input.setAttribute('placeholder', '0.00')
+  Object.assign(input, { type: 'number', name: 'salaries[]', min: '0', step: '0.01', placeholder: '5000.00' })
 
-  const a = document.createElement('a')
-  a.setAttribute('href', 'javascript:void(0)')
-  a.innerHTML = '<button class="red">&times;</button>'
-  a.addEventListener('click', e => {
-    e.preventDefault()
-    e.currentTarget.parentNode.remove()
+  const remove = document.createElement('button')
+  remove.type = 'button'
+  remove.className = 'red'
+  remove.title = 'Remover'
+  remove.innerHTML = '&times;'
+  remove.addEventListener('click', () => label.remove())
+
+  label.append(span, input, remove)
+  $('#salariesBox').append(label)
+  input.focus()
+}
+
+document.querySelectorAll('input[name="registrationOption"]').forEach(option => {
+  option.addEventListener('change', () => showMode(selectedMode()))
+})
+$('#addSalary').addEventListener('click', addSalaryField)
+$('#startSalary').addEventListener('click', start)
+$('#startAverage').addEventListener('click', start)
+$('#stopMeet').addEventListener('click', stop)
+
+showMode(selectedMode())
+const current = readJson(STORAGE_KEY)
+if (current && Number.isFinite(current.startedAt) && Number.isFinite(current.rate)) {
+  run(current)
+} else {
+  const last = readJson(LAST_KEY)
+  if (last && Number.isFinite(last.endedAt)) showResume(last)
+}
+
+function showUpdateBar (worker) {
+  $('#updateBar').className = 'show'
+  $('#reload').addEventListener('click', () => {
+    worker.postMessage({ action: 'skipWaiting' })
   })
+}
 
-  label.appendChild(span)
-  label.appendChild(input)
-  label.appendChild(a)
-
-  salariesBox.appendChild(label)
-})
-
-const startSalary = document.querySelector('#startSalary')
-startSalary.addEventListener('click', () => {
-  const inputSalaries = [...document.querySelectorAll('input[name="salaries[]"]')]
-
-  const salaries = inputSalaries
-    .map(inputSalary => {
-      return inputSalary.value
-    })
-    .filter(salary => {
-      return salary !== ''
-    })
-
-  const alert = document.querySelector('#alert')
-
-  if (salaries.length < 2) {
-    alert.innerHTML = 'Eu preciso de ao menos dois salários válidos para iniciar uma reunião :)'
-    alert.style.display = 'flex'
-    return
-  }
-
-  alert.innerHTML = ''
-  alert.style.display = 'none'
-  initMeetSalary(salaries)
-
-  const currency = document.querySelector('#currency').innerText
-  resumeObject.salaries = salaries
-    .map(salary => {
-      return `${currency} ${salary}`
-    })
-    .join('\n')
-})
-
-const startAverage = document.querySelector('#startAverage')
-startAverage.addEventListener('click', () => {
-  const salary = document.querySelector('input[name="salaryAverage"]')
-  initMeetAverage(salary.value)
-  resumeObject.average = salary.value
-})
-
-const stopMeet = document.querySelector('#stopMeet')
-stopMeet.addEventListener('click', () => {
-  const registrationOption = resumeObject.registrationOption || 'Salaries'
-  const registrationOptionText = registrationOption === 'Salaries' ? 'Salários' : 'Média Salarial'
-
-  const salaries = resumeObject.salaries
-  const average = resumeObject.average
-
-  const currency = document.querySelector('#currency').innerText
-  const cost = document.querySelector('#cost').innerText
-  const initClock = document.querySelector('#initClock').innerText
-  const duration = document.querySelector('#duration').innerText
-
-  erase()
-  toggleForm()
-
-  document.querySelector('#resumeRegistrationOption > dd').innerText = registrationOptionText
-
-  document.querySelectorAll('#resumeSalaries, #resumeAverage').forEach(el => {
-    el.style.display = 'none'
-  })
-  document.querySelector(`#resume${registrationOption}`).style.display = 'flex'
-  document.querySelector('#resumeSalaries > dd').innerText = salaries
-  document.querySelector('#resumeAverage > dd').innerText = `${currency} ${average}`
-
-  document.querySelector('#resumeCost > dd').innerText = `${currency} ${cost}`
-  document.querySelector('#resumeCost > dd').innerText = `${currency} ${cost}`
-  document.querySelector('#resumeCost > dd').innerText = `${currency} ${cost}`
-  document.querySelector('#resumeInitClock > dd').innerText = initClock
-  document.querySelector('#resumeDuration > dd').innerText = duration
-  document.querySelector('#resume').style.display = 'flex'
-})
-
-window.onload = () => {
-  const showUpdateBar = worker => {
-    const updateBar = document.querySelector('#updateBar')
-    updateBar.className = 'show'
-
-    const reload = document.querySelector('#reload')
-    reload.addEventListener('click', () => {
-      worker.postMessage({ action: 'skipWaiting' })
-    })
-  }
-
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').then(reg => {
-      reg.addEventListener('updatefound', () => {
-        const worker = reg.installing
-
-        worker.addEventListener('statechange', () => {
-          switch (worker.state) {
-            case 'installed':
-              if (navigator.serviceWorker.controller) showUpdateBar(worker)
-              break
-          }
-        })
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').then(reg => {
+    reg.addEventListener('updatefound', () => {
+      const worker = reg.installing
+      worker.addEventListener('statechange', () => {
+        if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+          showUpdateBar(worker)
+        }
       })
     })
+  })
 
-    let refreshing
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (refreshing) return
-      window.location.reload()
-      refreshing = true
-    })
-  }
+  let refreshing = false
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (refreshing) return
+    refreshing = true
+    window.location.reload()
+  })
 }

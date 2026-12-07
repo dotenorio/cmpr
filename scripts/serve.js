@@ -1,12 +1,10 @@
-'use strict'
-
 // Serves src/ for local development: npm run dev, then open
 // http://localhost:8000 (set PORT to use another port).
-const { createServer } = require('node:http')
-const { readFile } = require('node:fs/promises')
-const path = require('node:path')
+import { createServer } from 'node:http'
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
 
-const root = path.join(__dirname, '..', 'src')
+const root = path.join(import.meta.dirname, '..', 'src')
 const port = Number(process.env.PORT) || 8000
 
 const types = {

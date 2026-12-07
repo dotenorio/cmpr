@@ -21,7 +21,7 @@
     <h2>Custo Médio Por Reunião</h2>
   </div>
 
-  <div id="alert"></div>
+  <div id="alert" role="alert" hidden></div>
 
   <div id="formStart">
     <div>
@@ -46,11 +46,11 @@
         <div id="salariesBox">
           <label>
             <span>R$</span>
-            <input type="number" name="salaries[]" placeholder="0.00" value="998.00" />
+            <input type="number" name="salaries[]" min="0" step="0.01" placeholder="5000.00" />
           </label>
           <label>
             <span>R$</span>
-            <input type="number" name="salaries[]" placeholder="0.00" value="998.00" />
+            <input type="number" name="salaries[]" min="0" step="0.01" placeholder="5000.00" />
           </label>
         </div>
         <br />
@@ -60,11 +60,16 @@
         </div>
       </div>
 
-      <div id="registrationAverage" class="registrationBox">
+      <div id="registrationAverage" class="registrationBox" hidden>
         <p>Média Salarial:</p>
         <label>
           <span>R$</span>
-          <input type="number" name="salaryAverage" placeholder="0.00" value="998.00" />
+          <input type="number" name="salaryAverage" min="0" step="0.01" placeholder="5000.00" />
+        </label>
+        <p>Participantes:</p>
+        <label>
+          <input type="number" name="participants" min="2" step="1" placeholder="4" style="width: 70px" />
+          <span>pessoas</span>
         </label>
         <br />
         <div class="buttons">
@@ -74,13 +79,13 @@
     </div>
   </div>
 
-  <div id="boxMeeting">
+  <div id="boxMeeting" hidden>
     <div>
       <p>Está custando:</p>
-      <div id="value">
-        <span id="currency">R$</span>
-        <span id="cost">0.00</span>
-      </div>
+      <div id="cost">R$ 0,00</div>
+
+      <p>Custo por hora:</p>
+      <div id="rate">R$ 0,00</div>
 
       <p>Começou:</p>
       <div id="initClock">00/00/0000 00:00:00</div>
@@ -93,27 +98,27 @@
     </div>
   </div>
 
-  <div id="formStop">
+  <div id="formStop" hidden>
     <br />
     <button id="stopMeet">&gt; Encerrar reunião</button>
   </div>
 
-  <div id="resume">
+  <div id="resume" hidden>
     <h3>Relatório da última reunião</h3>
 
-    <dl id="resumeRegistrationOption">
-      <dt>Opção de Cadastro:</dt>
+    <dl id="resumeParticipants">
+      <dt>Participantes:</dt>
       <dd>--</dd>
     </dl>
 
     <dl id="resumeSalaries">
       <dt>Salários:</dt>
-      <dd style="margin-left: 0.3em;">--</dd>
+      <dd>--</dd>
     </dl>
 
-    <dl id="resumeAverage">
-      <dt>Média Salarial:</dt>
-      <dd style="margin-left: 0.3em;">--</dd>
+    <dl id="resumeRate">
+      <dt>Custo por hora:</dt>
+      <dd>--</dd>
     </dl>
 
     <dl id="resumeCost">
@@ -130,7 +135,6 @@
       <dt>Durou:</dt>
       <dd>--</dd>
     </dl>
-  </div>
   </div>
 
   <div id="poweredBy">
@@ -150,7 +154,7 @@
     Clique <a href="javascript:void(0)" id="reload">aqui</a> para atualizar!
   </div>
 
-  <script type="text/javascript" src="./script.js"></script>
+  <script type="module" src="./script.js"></script>
 </body>
 
 </html>
