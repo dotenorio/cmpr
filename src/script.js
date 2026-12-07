@@ -133,7 +133,7 @@ function addSalaryField () {
   span.textContent = 'R$ '
 
   const input = document.createElement('input')
-  Object.assign(input, { type: 'number', name: 'salaries[]', min: '0', step: '0.01', placeholder: '5000.00' })
+  Object.assign(input, { type: 'number', name: 'salaries[]', min: '0', step: '0.01', placeholder: '1621.00' })
 
   const remove = document.createElement('button')
   remove.type = 'button'
