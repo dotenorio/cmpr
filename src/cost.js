@@ -74,3 +74,50 @@ export function validateMeeting ({ hoursPerMonth, mode, salaries = [], average, 
   }
   return { salaries: valid }
 }
+
+// Links: a meeting can be shared as a URL, e.g. to paste in a calendar event.
+// The link carries only the average salary and the number of people (never
+// each person's salary), which gives exactly the same cost.
+//   ?media=4000&pessoas=5&horas=200&duracao=60
+// Hand-written links may also list salaries: ?salarios=5000,3000
+
+export const DEFAULT_DURATION = 60
+
+export function meetingLink (baseUrl, { salaries, hoursPerMonth, durationMinutes }) {
+  const url = new URL(baseUrl)
+  url.search = ''
+  url.hash = ''
+  const average = salaries.reduce((total, salary) => total + salary, 0) / salaries.length
+  url.searchParams.set('media', String(Math.round(average * 100) / 100))
+  url.searchParams.set('pessoas', String(salaries.length))
+  url.searchParams.set('horas', String(hoursPerMonth))
+  if (durationMinutes) url.searchParams.set('duracao', String(durationMinutes))
+  return url.toString()
+}
+
+// Reads a link's parameters into form values; fields that are missing or
+// invalid are left out, so the form keeps its defaults for them.
+export function readLink (search) {
+  const params = new URLSearchParams(search)
+  const values = {}
+
+  const positive = name => parsePositive(params.get(name) ?? '')
+  const hours = positive('horas')
+  if (hours) values.hoursPerMonth = hours
+  const duration = positive('duracao')
+  if (duration) values.durationMinutes = Math.round(duration)
+
+  const salaries = (params.get('salarios') ?? '').split(',').map(parsePositive).filter(Boolean)
+  const average = positive('media')
+  const people = Number(params.get('pessoas'))
+
+  if (salaries.length >= 2) {
+    values.mode = 'salaries'
+    values.salaries = salaries
+  } else if (average) {
+    values.mode = 'average'
+    values.average = average
+    if (Number.isInteger(people) && people >= 2) values.participants = people
+  }
+  return values
+}

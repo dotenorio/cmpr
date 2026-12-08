@@ -10,6 +10,22 @@ Informe o salário mensal de cada participante (ou a média salarial e o número
 
 Funciona offline e pode ser instalado como app (PWA), com tema claro e escuro.
 
+## Link para a agenda
+
+Antes de começar, o CMPR mostra a estimativa de custo para a duração prevista. O botão **Copiar link para a agenda** gera um link com os dados da reunião, para colar na descrição do evento (Google Calendar, Outlook etc.). Quem abre o link vê o formulário preenchido e a estimativa, e só precisa clicar em **Iniciar reunião**. Durante a reunião, o CMPR avisa quando ela passa do tempo previsto.
+
+O link leva só a média salarial e o número de pessoas, nunca o salário de cada um, e dá exatamente o mesmo custo. Também dá para montar o link à mão:
+
+| Parâmetro | Significado | Exemplo |
+| --- | --- | --- |
+| `media` | Média salarial mensal | `media=4000` |
+| `pessoas` | Número de participantes (2 ou mais) | `pessoas=5` |
+| `salarios` | Salários separados por vírgula, no lugar de `media` e `pessoas` | `salarios=5000,3000` |
+| `horas` | Horas trabalhadas por mês | `horas=200` |
+| `duracao` | Duração prevista, em minutos | `duracao=60` |
+
+Exemplo: https://dotenorio.github.io/cmpr/?media=4000&pessoas=5&horas=200&duracao=60
+
 ## Capturas de tela
 
 | Nova reunião | Em reunião | Resumo |

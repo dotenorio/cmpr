@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  hourlyRate, meetingRate, costAt, formatMoney, formatDuration, parsePositive, validateMeeting
+  hourlyRate, meetingRate, costAt, formatMoney, formatDuration, parsePositive, validateMeeting,
+  meetingLink, readLink
 } from '../src/cost.js'
 
 const MINUTE = 60 * 1000
@@ -71,4 +72,35 @@ test('average mode multiplies the average by the participants', () => {
 
 test('hours per month are required', () => {
   assert.ok(validateMeeting({ hoursPerMonth: '', mode: 'salaries', salaries: ['1', '2'] }).error)
+})
+
+test('a meeting link carries the average, never each salary', () => {
+  const link = meetingLink('https://example.com/cmpr/?old=1#x', {
+    salaries: [5000, 3000, 1621], hoursPerMonth: 200, durationMinutes: 45
+  })
+  assert.equal(link, 'https://example.com/cmpr/?media=3207&pessoas=3&horas=200&duracao=45')
+  assert.ok(!link.includes('5000'))
+})
+
+test('the link gives the same cost as the salaries', () => {
+  const salaries = [5000, 3000, 1621]
+  const values = readLink(new URL(meetingLink('https://x.dev/', { salaries, hoursPerMonth: 200 })).search)
+  const fromLink = validateMeeting({
+    hoursPerMonth: String(values.hoursPerMonth),
+    mode: values.mode,
+    average: String(values.average),
+    participants: String(values.participants)
+  })
+  assert.equal(meetingRate(fromLink.salaries, 200).toFixed(2), meetingRate(salaries, 200).toFixed(2))
+})
+
+test('reading a link keeps only valid values', () => {
+  assert.deepEqual(readLink('?media=4000&pessoas=5&horas=200&duracao=30'), {
+    mode: 'average', average: 4000, participants: 5, hoursPerMonth: 200, durationMinutes: 30
+  })
+  assert.deepEqual(readLink('?salarios=5000,3000.5,abc&horas=0'), {
+    mode: 'salaries', salaries: [5000, 3000.5]
+  })
+  assert.deepEqual(readLink('?media=-1&pessoas=1&duracao=x'), {})
+  assert.deepEqual(readLink(''), {})
 })

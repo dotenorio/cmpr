@@ -136,9 +136,19 @@ main {
   word-break: break-word;
 }
 
-.rate {
+.rate,
+.planned {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+.planned {
+  font-size: 14px;
+}
+
+.planned.over {
+  color: var(--danger);
+  font-weight: 600;
 }
 
 .stats {
@@ -343,6 +353,47 @@ input[type='number']:focus {
   display: flex;
   gap: 8px;
   align-items: center;
+}
+
+.estimate {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.estimate .field {
+  max-width: 180px;
+}
+
+.estimate small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.estimate-value strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.suffix {
+  position: relative;
+  display: block;
+}
+
+.suffix > span {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.suffix input {
+  padding-right: 48px;
 }
 
 .alert {

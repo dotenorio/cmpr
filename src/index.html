@@ -27,6 +27,7 @@
       <p class="label">Esta reunião já custou</p>
       <p id="cost" class="cost">R$ 0,00</p>
       <p class="rate"><span id="rate">R$ 0,00</span> por hora · <span id="people">0 pessoas</span></p>
+      <p id="planned" class="planned" hidden></p>
 
       <dl class="stats">
         <div>
@@ -111,6 +112,19 @@
         <input type="number" name="hoursPerMonth" min="1" step="1" inputmode="numeric" value="200" />
         <small>Ex.: 40 horas por semana × 5 semanas = 200 horas.</small>
       </label>
+
+      <div class="estimate">
+        <label class="field">
+          <span class="field-label">Duração prevista</span>
+          <span class="suffix">
+            <input type="number" name="duration" min="1" step="5" inputmode="numeric" value="60" />
+            <span aria-hidden="true">min</span>
+          </span>
+        </label>
+        <p class="estimate-value">Estimativa: <strong id="estimate">--</strong></p>
+        <button id="copyLink" type="button" class="button ghost">Copiar link para a agenda</button>
+        <small>Cole o link na descrição do evento. Ele leva só a média salarial e o número de pessoas, nunca o salário de cada um.</small>
+      </div>
 
       <p id="alert" class="alert" role="alert" hidden></p>
 
