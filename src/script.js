@@ -1,4 +1,6 @@
-import { costAt, formatDuration, formatMoney, meetingRate, validateMeeting } from './cost.js'
+import {
+  DEFAULT_DURATION, costAt, formatDuration, formatMoney, meetingLink, meetingRate, parsePositive, readLink, validateMeeting
+} from './cost.js'
 
 // The meeting in progress is kept in localStorage, so reloading the page or
 // reopening the app picks it up where it was.
@@ -57,6 +59,7 @@ function addSalaryRow (value = '') {
   row.querySelector('.remove').addEventListener('click', () => {
     row.remove()
     updateRemoveButtons()
+    updateEstimate()
   })
   $('#salaries').append(row)
   updateRemoveButtons()
@@ -74,6 +77,46 @@ function showMode () {
   $('#modeSalaries').hidden = mode !== 'salaries'
   $('#modeAverage').hidden = mode !== 'average'
   showAlert('')
+  updateEstimate()
+}
+
+function readForm () {
+  const mode = selectedMode()
+  const hoursPerMonth = form.elements.hoursPerMonth.value
+  const result = validateMeeting({
+    hoursPerMonth,
+    mode,
+    salaries: [...document.querySelectorAll('#salaries input')].map(input => input.value),
+    average: form.elements.average.value,
+    participants: form.elements.participants.value
+  })
+  const duration = parsePositive(form.elements.duration.value)
+  return {
+    ...result,
+    mode,
+    hoursPerMonth: Number(hoursPerMonth),
+    durationMinutes: duration ? Math.round(duration) : null
+  }
+}
+
+function updateEstimate () {
+  const { error, salaries, hoursPerMonth, durationMinutes } = readForm()
+  $('#estimate').textContent = error || !durationMinutes
+    ? '--'
+    : formatMoney(costAt(meetingRate(salaries, hoursPerMonth), durationMinutes * 60 * 1000))
+}
+
+// Fills the form from a shared link (see meetingLink in cost.js).
+function applyLink (values) {
+  if (values.mode) form.elements.mode.value = values.mode
+  if (values.salaries) {
+    $('#salaries').replaceChildren()
+    values.salaries.forEach(salary => addSalaryRow(String(salary)))
+  }
+  if (values.average) form.elements.average.value = values.average
+  if (values.participants) form.elements.participants.value = values.participants
+  if (values.hoursPerMonth) form.elements.hoursPerMonth.value = values.hoursPerMonth
+  if (values.durationMinutes) form.elements.duration.value = values.durationMinutes
 }
 
 function showMeetingScreen (inMeeting) {
@@ -90,6 +133,17 @@ function render (meeting) {
   $('#cost').textContent = cost
   $('#duration').textContent = duration
   document.title = `${cost} · ${duration} · CMPR`
+
+  const planned = $('#planned')
+  planned.hidden = !meeting.durationMinutes
+  if (meeting.durationMinutes) {
+    const plannedMs = meeting.durationMinutes * 60 * 1000
+    const over = elapsed > plannedMs
+    planned.classList.toggle('over', over)
+    planned.textContent = over
+      ? `Passou ${formatDuration(elapsed - plannedMs)} do previsto (${meeting.durationMinutes} min)`
+      : `Previsto: ${formatMoney(costAt(meeting.rate, plannedMs))} em ${meeting.durationMinutes} min`
+  }
 }
 
 function run (meeting) {
@@ -131,15 +185,7 @@ function showReport (report) {
 
 function start (event) {
   event.preventDefault()
-  const mode = selectedMode()
-  const hoursPerMonth = form.elements.hoursPerMonth.value
-  const result = validateMeeting({
-    hoursPerMonth,
-    mode,
-    salaries: [...document.querySelectorAll('#salaries input')].map(input => input.value),
-    average: form.elements.average.value,
-    participants: form.elements.participants.value
-  })
+  const result = readForm()
 
   if (result.error) {
     showAlert(result.error)
@@ -149,9 +195,10 @@ function start (event) {
 
   const meeting = {
     startedAt: Date.now(),
-    mode,
+    mode: result.mode,
     salaries: result.salaries,
-    rate: meetingRate(result.salaries, Number(hoursPerMonth))
+    rate: meetingRate(result.salaries, result.hoursPerMonth),
+    durationMinutes: result.durationMinutes
   }
   writeJson(STORAGE_KEY, meeting)
   run(meeting)
@@ -172,17 +219,30 @@ function stop () {
   showReport(report)
 }
 
-async function copyReport () {
-  const report = readJson(LAST_KEY)
-  const button = $('#copyReport')
-  if (!report) return
+async function copyText (button, text, label) {
   try {
-    await navigator.clipboard.writeText(reportText(report))
+    await navigator.clipboard.writeText(text)
     button.textContent = 'Copiado!'
   } catch {
     button.textContent = 'Não foi possível copiar'
   }
-  setTimeout(() => { button.textContent = 'Copiar resumo' }, 2000)
+  setTimeout(() => { button.textContent = label }, 2000)
+}
+
+function copyLink () {
+  const result = readForm()
+  if (result.error) {
+    showAlert(result.error)
+    return
+  }
+  showAlert('')
+  const link = meetingLink(location.href, result)
+  copyText($('#copyLink'), link, 'Copiar link para a agenda')
+}
+
+async function copyReport () {
+  const report = readJson(LAST_KEY)
+  if (report) copyText($('#copyReport'), reportText(report), 'Copiar resumo')
 }
 
 // Start up
@@ -190,12 +250,16 @@ async function copyReport () {
 form.addEventListener('change', event => {
   if (event.target.name === 'mode') showMode()
 })
+form.addEventListener('input', updateEstimate)
 form.addEventListener('submit', start)
 $('#addSalary').addEventListener('click', () => addSalaryRow().focus())
+$('#copyLink').addEventListener('click', copyLink)
 $('#stop').addEventListener('click', stop)
 $('#copyReport').addEventListener('click', copyReport)
 
 for (let i = 0; i < MIN_PEOPLE; i++) addSalaryRow(DEFAULT_SALARY)
+form.elements.duration.value = DEFAULT_DURATION
+applyLink(readLink(location.search))
 showMode()
 
 const current = readJson(STORAGE_KEY)

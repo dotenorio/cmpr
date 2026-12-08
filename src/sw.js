@@ -1,4 +1,4 @@
-const cacheName = 'cmpr-pwa-1.2.1'
+const cacheName = 'cmpr-pwa-1.3.0'
 const filesToCache = [
   './',
   './index.html',
@@ -29,7 +29,9 @@ self.addEventListener('message', function (event) {
 
 self.addEventListener('fetch', e => {
   e.respondWith(
-    caches.match(e.request).then(response => {
+    // Links carry the meeting in the query string (?media=...): serve the
+    // cached page for them too, so shared links open offline.
+    caches.match(e.request, { ignoreSearch: e.request.mode === 'navigate' }).then(response => {
       return response || fetch(e.request)
     })
   )
