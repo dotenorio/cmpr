@@ -284,9 +284,12 @@ if ('serviceWorker' in navigator) {
     })
   })
 
+  // Reload when a new version takes over, but not on the very first visit,
+  // when the first service worker simply starts controlling the page.
+  const hadController = Boolean(navigator.serviceWorker.controller)
   let refreshing = false
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (refreshing) return
+    if (refreshing || !hadController) return
     refreshing = true
     window.location.reload()
   })
