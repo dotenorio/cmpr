@@ -1,9 +1,10 @@
 {
   "name": "cmpr",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Calculador de custo médio por reunião",
   "license": "MIT",
   "private": true,
+  "type": "module",
   "repository": "github:dotenorio/cmpr",
   "author": "Fernando Migliorini Tenorio <dotenorio@gmail.com> (https://dotenorio.com)",
   "engines": {
@@ -11,6 +12,7 @@
   },
   "scripts": {
     "dev": "node scripts/serve.js",
+    "test": "node --test",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix"
   },

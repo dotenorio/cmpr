@@ -1,10 +1,9 @@
-/* eslint no-undef: 0 */
-
-const cacheName = 'cmpr-pwa-1.0.2'
+const cacheName = 'cmpr-pwa-1.1.0'
 const filesToCache = [
   '/',
   '/index.html',
   '/script.js',
+  '/cost.js',
   '/style.css',
   '/favicon/android-chrome-192x192.png',
   '/favicon/android-chrome-512x512.png',

@@ -34,6 +34,7 @@ Requer Node.js 22 ou mais novo.
 npm install
 npm run dev    # abre em http://localhost:8000
 npm run lint
+npm test
 ```
 
 O site é estático: tudo fica em `src/` e não há etapa de build.
