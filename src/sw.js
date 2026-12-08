@@ -1,16 +1,16 @@
-const cacheName = 'cmpr-pwa-1.2.0'
+const cacheName = 'cmpr-pwa-1.2.1'
 const filesToCache = [
-  '/',
-  '/index.html',
-  '/script.js',
-  '/cost.js',
-  '/style.css',
-  '/favicon/android-chrome-192x192.png',
-  '/favicon/android-chrome-512x512.png',
-  '/favicon/apple-touch-icon.png',
-  '/favicon/favicon-16x16.png',
-  '/favicon/favicon-32x32.png',
-  'site.webmanifest'
+  './',
+  './index.html',
+  './script.js',
+  './cost.js',
+  './style.css',
+  './favicon/android-chrome-192x192.png',
+  './favicon/android-chrome-512x512.png',
+  './favicon/apple-touch-icon.png',
+  './favicon/favicon-16x16.png',
+  './favicon/favicon-32x32.png',
+  './site.webmanifest'
 ]
 
 self.addEventListener('install', e => {
