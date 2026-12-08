@@ -1,4 +1,4 @@
-const cacheName = 'cmpr-pwa-1.1.0'
+const cacheName = 'cmpr-pwa-1.2.0'
 const filesToCache = [
   '/',
   '/index.html',

@@ -4,10 +4,16 @@ import { costAt, formatDuration, formatMoney, meetingRate, validateMeeting } fro
 // reopening the app picks it up where it was.
 const STORAGE_KEY = 'cmpr:meeting'
 const LAST_KEY = 'cmpr:last'
+const DEFAULT_SALARY = '1621.00' // Brazilian minimum wage in 2026
+const MIN_PEOPLE = 2
 
 const $ = selector => document.querySelector(selector)
+const form = $('#setup')
 const originalTitle = document.title
 let ticker = null
+
+const time = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' })
+const dateTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 
 function readJson (key) {
   try {
@@ -26,25 +32,54 @@ function writeJson (key, value) {
   }
 }
 
+function people (count) {
+  return `${count} ${count === 1 ? 'pessoa' : 'pessoas'}`
+}
+
 function showAlert (message) {
   const alert = $('#alert')
   alert.textContent = message
   alert.hidden = !message
 }
 
+// Salary rows
+
+function updateRemoveButtons () {
+  const buttons = document.querySelectorAll('#salaries .remove')
+  buttons.forEach(button => { button.disabled = buttons.length <= MIN_PEOPLE })
+}
+
+function addSalaryRow (value = '') {
+  const row = $('#salaryRow').content.firstElementChild.cloneNode(true)
+  const input = row.querySelector('input')
+  input.value = value
+  input.placeholder = DEFAULT_SALARY
+  row.querySelector('.remove').addEventListener('click', () => {
+    row.remove()
+    updateRemoveButtons()
+  })
+  $('#salaries').append(row)
+  updateRemoveButtons()
+  return input
+}
+
+// Screens
+
 function selectedMode () {
-  return $('input[name="registrationOption"]:checked').value
+  return form.elements.mode.value
 }
 
-function showMode (mode) {
-  $('#registrationSalaries').hidden = mode !== 'salaries'
-  $('#registrationAverage').hidden = mode !== 'average'
+function showMode () {
+  const mode = selectedMode()
+  $('#modeSalaries').hidden = mode !== 'salaries'
+  $('#modeAverage').hidden = mode !== 'average'
+  showAlert('')
 }
 
-function showScreen (inMeeting) {
-  $('#formStart').hidden = inMeeting
-  $('#boxMeeting').hidden = !inMeeting
-  $('#formStop').hidden = !inMeeting
+function showMeetingScreen (inMeeting) {
+  $('#meeting').hidden = !inMeeting
+  form.hidden = inMeeting
+  if (inMeeting) $('#report').hidden = true
 }
 
 function render (meeting) {
@@ -54,15 +89,14 @@ function render (meeting) {
 
   $('#cost').textContent = cost
   $('#duration').textContent = duration
-  $('#actualClock').textContent = new Date().toLocaleString('pt-BR')
-  document.title = `${cost} / ${duration} :: ${originalTitle}`
+  document.title = `${cost} · ${duration} · CMPR`
 }
 
 function run (meeting) {
   $('#rate').textContent = formatMoney(meeting.rate)
-  $('#initClock').textContent = new Date(meeting.startedAt).toLocaleString('pt-BR')
-  $('#resume').hidden = true
-  showScreen(true)
+  $('#people').textContent = people(meeting.salaries.length)
+  $('#startedAt').textContent = time.format(meeting.startedAt)
+  showMeetingScreen(true)
 
   render(meeting)
   clearInterval(ticker)
@@ -71,14 +105,40 @@ function run (meeting) {
   ticker = setInterval(() => render(meeting), 1000)
 }
 
-function start () {
+function reportText (report) {
+  return [
+    `Custo da reunião: ${formatMoney(report.cost)}`,
+    `Duração: ${formatDuration(report.endedAt - report.startedAt)}`,
+    `Participantes: ${report.salaries.length}`,
+    `Custo por hora: ${formatMoney(report.rate)}`,
+    `Calculado com o CMPR: ${location.origin}${location.pathname}`
+  ].join('\n')
+}
+
+function showReport (report) {
+  $('#reportCost').textContent = formatMoney(report.cost)
+  $('#reportDuration').textContent = formatDuration(report.endedAt - report.startedAt)
+  $('#reportStartedAt').textContent = dateTime.format(report.startedAt)
+  $('#reportPeople').textContent = people(report.salaries.length)
+  $('#reportRate').textContent = formatMoney(report.rate)
+  $('#reportSalaries').textContent = report.mode === 'average'
+    ? `Média salarial de ${formatMoney(report.salaries[0])}.`
+    : `Salários: ${report.salaries.map(formatMoney).join(', ')}.`
+  $('#report').hidden = false
+}
+
+// Actions
+
+function start (event) {
+  event.preventDefault()
   const mode = selectedMode()
+  const hoursPerMonth = form.elements.hoursPerMonth.value
   const result = validateMeeting({
-    hoursPerMonth: $('input[name="hoursPerMonth"]').value,
+    hoursPerMonth,
     mode,
-    salaries: [...document.querySelectorAll('input[name="salaries[]"]')].map(input => input.value),
-    average: $('input[name="salaryAverage"]').value,
-    participants: $('input[name="participants"]').value
+    salaries: [...document.querySelectorAll('#salaries input')].map(input => input.value),
+    average: form.elements.average.value,
+    participants: form.elements.participants.value
   })
 
   if (result.error) {
@@ -91,24 +151,10 @@ function start () {
     startedAt: Date.now(),
     mode,
     salaries: result.salaries,
-    rate: meetingRate(result.salaries, Number($('input[name="hoursPerMonth"]').value))
+    rate: meetingRate(result.salaries, Number(hoursPerMonth))
   }
   writeJson(STORAGE_KEY, meeting)
   run(meeting)
-}
-
-function showResume (report) {
-  const salaries = report.mode === 'average'
-    ? `${formatMoney(report.salaries[0])} (média)`
-    : report.salaries.map(formatMoney).join('\n')
-
-  $('#resumeParticipants > dd').textContent = report.salaries.length
-  $('#resumeSalaries > dd').textContent = salaries
-  $('#resumeRate > dd').textContent = formatMoney(report.rate)
-  $('#resumeCost > dd').textContent = formatMoney(report.cost)
-  $('#resumeInitClock > dd').textContent = new Date(report.startedAt).toLocaleString('pt-BR')
-  $('#resumeDuration > dd').textContent = formatDuration(report.endedAt - report.startedAt)
-  $('#resume').hidden = false
 }
 
 function stop () {
@@ -116,60 +162,50 @@ function stop () {
   clearInterval(ticker)
   ticker = null
   document.title = originalTitle
-  showScreen(false)
   writeJson(STORAGE_KEY, null)
+  showMeetingScreen(false)
   if (!meeting) return
 
   const endedAt = Date.now()
   const report = { ...meeting, endedAt, cost: costAt(meeting.rate, endedAt - meeting.startedAt) }
   writeJson(LAST_KEY, report)
-  showResume(report)
+  showReport(report)
 }
 
-function addSalaryField () {
-  const label = document.createElement('label')
-
-  const span = document.createElement('span')
-  span.textContent = 'R$ '
-
-  const input = document.createElement('input')
-  Object.assign(input, { type: 'number', name: 'salaries[]', min: '0', step: '0.01', placeholder: '1621.00' })
-
-  const remove = document.createElement('button')
-  remove.type = 'button'
-  remove.className = 'red'
-  remove.title = 'Remover'
-  remove.innerHTML = '&times;'
-  remove.addEventListener('click', () => label.remove())
-
-  label.append(span, input, remove)
-  $('#salariesBox').append(label)
-  input.focus()
+async function copyReport () {
+  const report = readJson(LAST_KEY)
+  const button = $('#copyReport')
+  if (!report) return
+  try {
+    await navigator.clipboard.writeText(reportText(report))
+    button.textContent = 'Copiado!'
+  } catch {
+    button.textContent = 'Não foi possível copiar'
+  }
+  setTimeout(() => { button.textContent = 'Copiar resumo' }, 2000)
 }
 
-document.querySelectorAll('input[name="registrationOption"]').forEach(option => {
-  option.addEventListener('change', () => showMode(selectedMode()))
+// Start up
+
+form.addEventListener('change', event => {
+  if (event.target.name === 'mode') showMode()
 })
-$('#addSalary').addEventListener('click', addSalaryField)
-$('#startSalary').addEventListener('click', start)
-$('#startAverage').addEventListener('click', start)
-$('#stopMeet').addEventListener('click', stop)
+form.addEventListener('submit', start)
+$('#addSalary').addEventListener('click', () => addSalaryRow().focus())
+$('#stop').addEventListener('click', stop)
+$('#copyReport').addEventListener('click', copyReport)
 
-showMode(selectedMode())
+for (let i = 0; i < MIN_PEOPLE; i++) addSalaryRow(DEFAULT_SALARY)
+showMode()
+
 const current = readJson(STORAGE_KEY)
-if (current && Number.isFinite(current.startedAt) && Number.isFinite(current.rate)) {
+const last = readJson(LAST_KEY)
+if (last && Number.isFinite(last.endedAt) && Array.isArray(last.salaries)) showReport(last)
+if (current && Number.isFinite(current.startedAt) && Number.isFinite(current.rate) && Array.isArray(current.salaries)) {
   run(current)
-} else {
-  const last = readJson(LAST_KEY)
-  if (last && Number.isFinite(last.endedAt)) showResume(last)
 }
 
-function showUpdateBar (worker) {
-  $('#updateBar').className = 'show'
-  $('#reload').addEventListener('click', () => {
-    worker.postMessage({ action: 'skipWaiting' })
-  })
-}
+// Service worker: offline support and the "new version" toast.
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').then(reg => {
@@ -177,7 +213,8 @@ if ('serviceWorker' in navigator) {
       const worker = reg.installing
       worker.addEventListener('statechange', () => {
         if (worker.state === 'installed' && navigator.serviceWorker.controller) {
-          showUpdateBar(worker)
+          $('#updateBar').hidden = false
+          $('#reload').addEventListener('click', () => worker.postMessage({ action: 'skipWaiting' }))
         }
       })
     })

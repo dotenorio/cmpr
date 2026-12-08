@@ -4,27 +4,21 @@ Custo Médio Por Reunião
 
 https://cmpr.now.sh/
 
-## Screenshots
+## Como funciona
 
-### Parâmetros
+Informe o salário mensal de cada participante (ou a média salarial e o número de pessoas) e quantas horas eles trabalham por mês. O CMPR soma o valor da hora de cada um e mostra, em tempo real, quanto a reunião já custou. A reunião fica salva no navegador: dá para recarregar a página ou fechar e reabrir o app sem perder a contagem. Ao encerrar, aparece um resumo que pode ser copiado.
 
-> ![Screenshot: Parameters](./screenshots/parameters.png)
+Funciona offline e pode ser instalado como app (PWA), com tema claro e escuro.
 
-### Iniciar com salário
+## Capturas de tela
 
-> ![Screenshot: Start Salary](./screenshots/start-salary.png)
+| Nova reunião | Em reunião | Resumo |
+| --- | --- | --- |
+| ![Nova reunião](./screenshots/setup.png) | ![Em reunião](./screenshots/meeting.png) | ![Resumo da última reunião](./screenshots/report.png) |
 
-### Iniciar com média salarial
+Tema escuro:
 
-> ![Screenshot: Start Average](./screenshots/start-average.png)
-
-### Em reunião
-
-> ![Screenshot: In Meeting](./screenshots/in-meeting.png)
-
-### Resumo
-
-> ![Screenshot: Resume](./screenshots/resume.png)
+![Em reunião, tema escuro](./screenshots/meeting-dark.png)
 
 ## Desenvolvimento
 

@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="X-UA-Compatible" content="ie=edge" />
-  <meta name="Description" content="Calculador de custo médio por reunião">
-  <meta name="theme-color" content="#222222" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Quanto custa a sua reunião? Calcule em tempo real o custo pelos salários dos participantes." />
+  <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)" />
+  <meta name="color-scheme" content="light dark" />
   <title>CMPR - Custo Médio Por Reunião</title>
   <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png" />
@@ -16,143 +17,127 @@
 </head>
 
 <body>
-  <div class="header">
+  <header class="header">
     <h1>CMPR</h1>
-    <h2>Custo Médio Por Reunião</h2>
-  </div>
+    <p>Custo Médio Por Reunião</p>
+  </header>
 
-  <div id="alert" role="alert" hidden></div>
+  <main>
+    <section id="meeting" class="card meeting" hidden aria-live="polite">
+      <p class="label">Esta reunião já custou</p>
+      <p id="cost" class="cost">R$ 0,00</p>
+      <p class="rate"><span id="rate">R$ 0,00</span> por hora · <span id="people">0 pessoas</span></p>
 
-  <div id="formStart">
-    <div>
-      <p>Parâmetros:</p>
-      <label title="ex. 40 horas semanais x 5 semanas = 200 horas por mês">
-        <input type="number" name="hoursPerMonth" placeholder="200" value="200" style="width: 50px" />
-        <span>horas por mês</span>
-      </label>
-
-      <p>Opções de Cadastro:</p>
-      <label class="with-radio">
-        <input type="radio" name="registrationOption" value="salaries" checked />
-        <span>Cadastrar Salários</span>
-      </label>
-      <label class="with-radio">
-        <input type="radio" name="registrationOption" value="average" />
-        <span>Média Salarial</span>
-      </label>
-
-      <div id="registrationSalaries" class="registrationBox">
-        <p>Salários:</p>
-        <div id="salariesBox">
-          <label>
-            <span>R$</span>
-            <input type="number" name="salaries[]" min="0" step="0.01" placeholder="1621.00" value="1621.00" />
-          </label>
-          <label>
-            <span>R$</span>
-            <input type="number" name="salaries[]" min="0" step="0.01" placeholder="1621.00" value="1621.00" />
-          </label>
+      <dl class="stats">
+        <div>
+          <dt>Duração</dt>
+          <dd id="duration">0 segundos</dd>
         </div>
-        <br />
-        <div class="buttons">
-          <button id="addSalary">+ Adicionar Salário</button>
-          <button id="startSalary" class="green">&gt; Iniciar</button>
+        <div>
+          <dt>Começou às</dt>
+          <dd id="startedAt">--:--</dd>
+        </div>
+      </dl>
+
+      <button id="stop" type="button" class="button danger">Encerrar reunião</button>
+    </section>
+
+    <section id="report" class="card report" hidden>
+      <div class="report-head">
+        <h2>Última reunião</h2>
+        <button id="copyReport" type="button" class="button ghost small">Copiar resumo</button>
+      </div>
+      <p id="reportCost" class="report-cost">R$ 0,00</p>
+      <dl class="stats">
+        <div>
+          <dt>Duração</dt>
+          <dd id="reportDuration">--</dd>
+        </div>
+        <div>
+          <dt>Começou</dt>
+          <dd id="reportStartedAt">--</dd>
+        </div>
+        <div>
+          <dt>Participantes</dt>
+          <dd id="reportPeople">--</dd>
+        </div>
+        <div>
+          <dt>Custo por hora</dt>
+          <dd id="reportRate">--</dd>
+        </div>
+      </dl>
+      <p id="reportSalaries" class="report-salaries"></p>
+    </section>
+
+    <form id="setup" class="card setup" novalidate>
+      <h2>Nova reunião</h2>
+
+      <fieldset class="segmented">
+        <legend>Como informar os salários</legend>
+        <label>
+          <input type="radio" name="mode" value="salaries" checked />
+          <span>Um por pessoa</span>
+        </label>
+        <label>
+          <input type="radio" name="mode" value="average" />
+          <span>Média salarial</span>
+        </label>
+      </fieldset>
+
+      <div id="modeSalaries" class="mode">
+        <p class="field-label" id="salariesLabel">Salário mensal de cada participante</p>
+        <ol id="salaries" class="salaries" aria-labelledby="salariesLabel"></ol>
+        <button id="addSalary" type="button" class="button ghost">+ Adicionar participante</button>
+      </div>
+
+      <div id="modeAverage" class="mode" hidden>
+        <div class="row">
+          <label class="field">
+            <span class="field-label">Média salarial mensal</span>
+            <span class="money">
+              <span aria-hidden="true">R$</span>
+              <input type="number" name="average" min="0" step="0.01" inputmode="decimal" value="1621.00" />
+            </span>
+          </label>
+          <label class="field narrow">
+            <span class="field-label">Participantes</span>
+            <input type="number" name="participants" min="2" step="1" inputmode="numeric" value="2" />
+          </label>
         </div>
       </div>
 
-      <div id="registrationAverage" class="registrationBox" hidden>
-        <p>Média Salarial:</p>
-        <label>
-          <span>R$</span>
-          <input type="number" name="salaryAverage" min="0" step="0.01" placeholder="1621.00" value="1621.00" />
-        </label>
-        <p>Participantes:</p>
-        <label>
-          <input type="number" name="participants" min="2" step="1" placeholder="4" value="2" style="width: 70px" />
-          <span>pessoas</span>
-        </label>
-        <br />
-        <div class="buttons">
-          <button id="startAverage" class="green">&gt; Iniciar</button>
-        </div>
-      </div>
-    </div>
+      <label class="field">
+        <span class="field-label">Horas trabalhadas por mês</span>
+        <input type="number" name="hoursPerMonth" min="1" step="1" inputmode="numeric" value="200" />
+        <small>Ex.: 40 horas por semana × 5 semanas = 200 horas.</small>
+      </label>
+
+      <p id="alert" class="alert" role="alert" hidden></p>
+
+      <button type="submit" class="button primary">Iniciar reunião</button>
+    </form>
+  </main>
+
+  <footer class="footer">
+    Feito com <span class="heart" aria-label="amor">♥</span> por
+    <a href="https://dotenorio.com">dotenorio</a> ·
+    <a href="https://github.com/dotenorio/cmpr">Código no GitHub</a>
+  </footer>
+
+  <div id="updateBar" class="toast" role="status" hidden>
+    Há uma nova versão do CMPR.
+    <button id="reload" type="button" class="button small primary">Atualizar</button>
   </div>
 
-  <div id="boxMeeting" hidden>
-    <div>
-      <p>Está custando:</p>
-      <div id="cost">R$ 0,00</div>
-
-      <p>Custo por hora:</p>
-      <div id="rate">R$ 0,00</div>
-
-      <p>Começou:</p>
-      <div id="initClock">00/00/0000 00:00:00</div>
-
-      <p>Agora são:</p>
-      <div id="actualClock">00/00/0000 00:00:00</div>
-
-      <p>Já dura:</p>
-      <div id="duration">0 minutos</div>
-    </div>
-  </div>
-
-  <div id="formStop" hidden>
-    <br />
-    <button id="stopMeet">&gt; Encerrar reunião</button>
-  </div>
-
-  <div id="resume" hidden>
-    <h3>Relatório da última reunião</h3>
-
-    <dl id="resumeParticipants">
-      <dt>Participantes:</dt>
-      <dd>--</dd>
-    </dl>
-
-    <dl id="resumeSalaries">
-      <dt>Salários:</dt>
-      <dd>--</dd>
-    </dl>
-
-    <dl id="resumeRate">
-      <dt>Custo por hora:</dt>
-      <dd>--</dd>
-    </dl>
-
-    <dl id="resumeCost">
-      <dt>Custo:</dt>
-      <dd>--</dd>
-    </dl>
-
-    <dl id="resumeInitClock">
-      <dt>Começou:</dt>
-      <dd>--</dd>
-    </dl>
-
-    <dl id="resumeDuration">
-      <dt>Durou:</dt>
-      <dd>--</dd>
-    </dl>
-  </div>
-
-  <div id="poweredBy">
-    <br />
-
-    Feito com <span id="heart">&#10084;</span> pelo
-    <a href="https://dotenorio.com" title="Veja mais sobre o criador desta ferramenta!">dotenorio</a>
-
-    <br />
-
-    Veja o projeto no
-    <a href="https://github.com/dotenorio/cmpr" title="Ver este projeto no Github">Github</a>
-  </div>
-
-  <div id="updateBar">
-    Uma nova versão deste aplicativo está disponível.
-    Clique <a href="javascript:void(0)" id="reload">aqui</a> para atualizar!
-  </div>
+  <template id="salaryRow">
+    <li class="salary">
+      <span class="money">
+        <span aria-hidden="true">R$</span>
+        <input type="number" name="salary" min="0" step="0.01" inputmode="decimal" aria-label="Salário mensal" />
+      </span>
+      <button type="button" class="button icon remove" aria-label="Remover participante" title="Remover">×</button>
+    </li>
+  </template>
 
   <script type="module" src="./script.js"></script>
 </body>

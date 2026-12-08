@@ -1,6 +1,6 @@
 {
   "name": "CMPR - Custo Médio Por Reunião",
-  "short_name": "CMPR - Custo Médio Por Reunião",
+  "short_name": "CMPR",
   "lang": "pt-BR",
   "start_url": "/index.html",
   "icons": [
@@ -15,7 +15,8 @@
       "type": "image/png"
     }
   ],
-  "theme_color": "#222222",
-  "background_color": "#ffffff",
-  "display": "standalone"
+  "theme_color": "#f6f7f9",
+  "background_color": "#f6f7f9",
+  "display": "standalone",
+  "description": "Calcule em tempo real quanto custa a sua reunião."
 }
