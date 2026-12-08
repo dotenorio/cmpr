@@ -2,7 +2,7 @@
 
 Custo Médio Por Reunião
 
-https://cmpr.now.sh/
+https://dotenorio.github.io/cmpr/
 
 ## Como funciona
 

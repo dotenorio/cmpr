@@ -1,22 +1,24 @@
 {
   "name": "CMPR - Custo Médio Por Reunião",
   "short_name": "CMPR",
+  "description": "Calcule em tempo real quanto custa a sua reunião.",
   "lang": "pt-BR",
-  "start_url": "/index.html",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#f6f7f9",
+  "background_color": "#f6f7f9",
   "icons": [
     {
-      "src": "/favicon/android-chrome-192x192.png",
+      "src": "favicon/android-chrome-192x192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/favicon/android-chrome-512x512.png",
+      "src": "favicon/android-chrome-512x512.png",
       "sizes": "512x512",
       "type": "image/png"
     }
-  ],
-  "theme_color": "#f6f7f9",
-  "background_color": "#f6f7f9",
-  "display": "standalone",
-  "description": "Calcule em tempo real quanto custa a sua reunião."
+  ]
 }
